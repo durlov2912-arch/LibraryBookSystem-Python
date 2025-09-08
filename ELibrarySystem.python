@@ -1,0 +1,223 @@
+import re  # Regular expressions for email validation
+
+# Dictionary to store user accounts (username → user details)
+users = {}
+
+# Dictionary of available books (book number → title)
+books = {
+    1: "Python Basics", 2: "Data Science Intro", 3: "AI Fundamentals", 4: "Machine Learning",
+    5: "Deep Learning", 6: "Web Development", 7: "Database Systems", 8: "Networking",
+    9: "Operating Systems", 10: "Cyber Security", 11: "Software Engineering", 12: "Algorithms",
+    13: "Data Structures", 14: "Java Programming", 15: "C++ Programming", 16: "Cloud Computing",
+    17: "Blockchain", 18: "Mobile Development", 19: "Computer Graphics", 20: "Ethical Hacking"
+}
+
+# Dictionary to track borrowed books by each user
+borrowed_books = {}
+
+# Stores the current logged-in user (None if no one is logged in)
+session_user = None
+
+# Tracks today’s activities (borrow/return summary) for each user
+today_summary = {}
+
+
+# ---------------------- User Functions ---------------------- #
+
+def register():
+    """Registers a new user with username, password, and personal details."""
+    global users
+    username = input("Enter username: ").strip()
+    
+    # Check if username already exists
+    if username in users:
+        print("Username already exists")
+        return
+
+    # Collect user details
+    name = input("Enter full name: ").strip()
+    phone = input("Enter phone number: ").strip()
+    email = input("Enter email: ").strip()
+
+    # Validate email format
+    if not re.match(r"[^@]+@[^@]+\.[^@]+", email):
+        print("Invalid email. Example: user@example.com")
+        return
+
+    password = input("Enter password: ").strip()
+
+    # Save user details in users dictionary
+    users[username] = {"password": password, "name": name, "phone": phone, "email": email, "books": []}
+    borrowed_books[username] = []     # Track borrowed books for this user
+    today_summary[username] = []      # Track today’s activity for this user
+    print("Registration successful")
+
+
+def login():
+    """Allows existing users to log in using username and password."""
+    global session_user
+    if not users:
+        print("No registered users. Please register first.")
+        return
+    
+    username = input("Enter username: ").strip()
+    password = input("Enter password: ").strip()
+
+    # Check credentials
+    if username in users and users[username]["password"] == password:
+        session_user = username
+        print("Login successful")
+    else:
+        print("Wrong username or password")
+
+
+def logout():
+    """Logs out the current user."""
+    global session_user
+    session_user = None
+    print("Logged out")
+
+
+def view_profile():
+    """Displays the logged-in user's profile details."""
+    user = users[session_user]
+    print("Name:", user["name"])
+    print("Phone:", user["phone"])
+    print("Email:", user["email"])
+    print("Borrowed Books:", borrowed_books[session_user])
+
+
+# ---------------------- Book Functions ---------------------- #
+
+def show_books():
+    """Displays all books and their availability status."""
+    for num, title in books.items():
+        status = "Unavailable" if title in sum(borrowed_books.values(), []) else "Available"
+        print(num, "-", title, "-", status)
+
+
+def search_books():
+    """Allows users to search for books by title keyword."""
+    word = input("Enter search word/letter: ").strip().lower()
+    for num, title in books.items():
+        if word in title.lower():
+            status = "Unavailable" if title in sum(borrowed_books.values(), []) else "Available"
+            print(num, "-", title, "-", status)
+
+
+def borrow_book():
+    """Allows a user to borrow a book (max 3 books per user)."""
+    if len(borrowed_books[session_user]) >= 3:
+        print("You can borrow max 3 books")
+        return
+    try:
+        book_num = int(input("Enter book number to borrow: "))
+        
+        # Validate book number
+        if book_num not in books:
+            print("Invalid book number")
+            return
+        
+        title = books[book_num]
+        
+        # Check if book is already borrowed
+        if title in sum(borrowed_books.values(), []):
+            print("Book unavailable")
+            return
+
+        # Borrow the book
+        borrowed_books[session_user].append(title)
+        today_summary[session_user].append("Borrowed: " + title)
+        print("Book borrowed:", title)
+    except:
+        print("Invalid input, try again")
+
+
+def return_book():
+    """Allows a user to return a borrowed book."""
+    if not borrowed_books[session_user]:
+        print("No books to return")
+        return
+    try:
+        book_num = int(input("Enter book number to return: "))
+        
+        # Validate book number
+        if book_num not in books:
+            print("Invalid book number")
+            return
+        
+        title = books[book_num]
+        
+        # Ensure user has borrowed this book
+        if title not in borrowed_books[session_user]:
+            print("You did not borrow this book")
+            return
+
+        # Return the book
+        borrowed_books[session_user].remove(title)
+        today_summary[session_user].append("Returned: " + title)
+        print("Book returned:", title)
+    except:
+        print("Invalid input, try again")
+
+
+def view_summary():
+    """Shows today’s borrow/return activity for the logged-in user."""
+    if not today_summary[session_user]:
+        print("No activity today")
+    else:
+        for record in today_summary[session_user]:
+            print(record)
+
+
+# ---------------------- Main Program ---------------------- #
+
+while True:
+    if not session_user:
+        # Menu for non-logged-in users
+        print("\nLibrary System - User Menu")
+        print("1. Register")
+        print("2. Login")
+        print("0. Exit")
+        choice = input("Choose: ")
+
+        if choice == "1":
+            register()
+        elif choice == "2":
+            login()
+        elif choice == "0":
+            break
+        else:
+            print("Invalid choice, try again")
+
+    else:
+        # Menu for logged-in users
+        print("\nLibrary System - Main Menu")
+        print("1. Logout")
+        print("2. View Profile")
+        print("3. Show Books")
+        print("4. Search Books")
+        print("5. Borrow Book")
+        print("6. Return Book")
+        print("7. View Today's Summary")
+        print("0. Exit")
+        choice = input("Choose: ")
+
+        if choice == "1":
+            logout()
+        elif choice == "2":
+            view_profile()
+        elif choice == "3":
+            show_books()
+        elif choice == "4":
+            search_books()
+        elif choice == "5":
+            borrow_book()
+        elif choice == "6":
+            return_book()
+        elif choice == "7":
+            view_summary()
+        elif choice == "0":
+            break
+        else:
+            print("Invalid choice, try again")
